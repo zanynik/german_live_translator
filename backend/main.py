@@ -34,8 +34,15 @@ def load_models():
     
     try:
         logger.info("Loading Vosk model...")
-        # Assumes model is extracted in 'model' directory
-        vosk_model = Model("model")
+        # Assumes model is extracted in 'model' directory relative to this script
+        import os
+        model_path = os.path.join(os.path.dirname(__file__), "model")
+        if not os.path.exists(model_path):
+             # Fallback to CWD if not found (for backward compatibility or if run from backend dir)
+             if os.path.exists("model"):
+                 model_path = "model"
+        
+        vosk_model = Model(model_path)
         logger.info("Vosk model loaded.")
     except Exception as e:
         logger.error(f"Error loading Vosk model: {e}")
@@ -129,9 +136,13 @@ async def websocket_endpoint(websocket: WebSocket):
                 partial_text = partial_json.get("partial", "")
                 
                 if partial_text:
+                    # Translate partial text immediately
+                    words = partial_text.split()
+                    word_pairs = translate_words(words)
+
                     response = {
-                        "type": "partial",
-                        "transcript": partial_text
+                        "type": "partial_translation",
+                        "word_pairs": word_pairs
                     }
                     await websocket.send_json(response)
                 

@@ -8,6 +8,12 @@ const AudioRecorder = ({ onTranscription }) => {
   const processorRef = useRef(null);
   const streamRef = useRef(null);
 
+  const onTranscriptionRef = useRef(onTranscription);
+
+  useEffect(() => {
+    onTranscriptionRef.current = onTranscription;
+  }, [onTranscription]);
+
   useEffect(() => {
     const websocket = new WebSocket('ws://localhost:8000/ws/transcribe');
 
@@ -17,7 +23,9 @@ const AudioRecorder = ({ onTranscription }) => {
 
     websocket.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      onTranscription(data);
+      if (onTranscriptionRef.current) {
+        onTranscriptionRef.current(data);
+      }
     };
 
     websocket.onerror = (error) => {
@@ -32,7 +40,7 @@ const AudioRecorder = ({ onTranscription }) => {
         audioContextRef.current.close();
       }
     };
-  }, [onTranscription]);
+  }, []);
 
   const startRecording = async () => {
     try {
